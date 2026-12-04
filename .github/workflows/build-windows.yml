@@ -1,0 +1,45 @@
+name: Build Windows EXE
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6.5.3
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.5.3'
+          arch: 'win64_msvc2019_64'
+          cache: true
+
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure CMake
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Deploy Qt libraries
+        run: |
+          mkdir deploy
+          copy build\StoryboardStudio.exe deploy\
+          windeployqt --release --no-translations deploy\StoryboardStudio.exe
+          New-Item -ItemType Directory -Force -Path deploy\sqldrivers | Out-Null
+          Copy-Item "$env:QT_ROOT_DIR\plugins\sqldrivers\qsqlite.dll" deploy\sqldrivers\ -ErrorAction SilentlyContinue
+
+      - name: Package ZIP
+        run: Compress-Archive -Path deploy\* -DestinationPath StoryboardStudio-Windows.zip
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: StoryboardStudio-Windows
+          path: StoryboardStudio-Windows.zip
+          retention-days: 30
