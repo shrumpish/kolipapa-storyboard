@@ -4,6 +4,8 @@
 #include <QByteArray>
 #include <cstring>
 #include <cstdint>
+#include <stdexcept>
+#include <algorithm>
 
 struct StrokePoint { float x = 0, y = 0, pressure = 1.0f; };
 
